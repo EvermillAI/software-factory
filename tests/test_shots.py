@@ -78,6 +78,29 @@ class ShotsTest(JobWithPR):
         self.assertNotIn(".gif", self.log())
         self.assertIn("| orders | new |", self.log())
 
+    def to_gate(self, **reviewers):
+        self.state(stage="build", agents={"reviewers": reviewers})
+        (self.dir / "build.md").write_text("STATUS: READY\n")
+        sh("git", "push", "-q", "origin", "factory/7", cwd=self.tree)
+        (self.tmp / "prs.json").write_text('[{"number": 3, "url": "https://github.com/acme/app/pull/3"}]')
+        res = self.job(self.a, "advance", "7", "gate")
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_the_ui_reviewer_gets_a_checkout_of_the_commit_the_branch_started_from(self):
+        before = self.a / ".worktrees" / "007-add-dark-mode-before"
+        self.to_gate(code="sonnet", ui="haiku")
+        self.assertTrue((before / "factory").is_dir())
+        self.assertFalse((before / "feature.txt").exists())  # the branch added it
+        (self.dir / "round-1/checks.md").write_text(f"GATE: PASS\nCOMMIT: {self.head()}\n")
+        (self.dir / "round-1/review-ui.md").write_text("VERDICT: PASS\n")
+        self.assertEqual(self.job(self.a, "advance", "7", "review").returncode, 0)
+        self.approve()
+        self.assertFalse(before.exists())
+
+    def test_a_job_without_a_ui_reviewer_gets_no_such_checkout(self):
+        self.to_gate(code="sonnet")
+        self.assertFalse((self.a / ".worktrees" / "007-add-dark-mode-before").exists())
+
     def test_a_failed_upload_does_not_hold_up_the_job(self):
         self.shoot("orders.after.png")
         sh("git", "remote", "set-url", "--push", "origin", str(self.tmp / "nowhere"), cwd=self.a)

@@ -211,8 +211,8 @@ and reverting it drops the rule.
 **A UI change shows on the PR, before next to after.** `reviewer-ui` already
 opened the page to judge it; it now keeps those screenshots in
 `round-N/shots/`, and takes the same ones from the commit the branch started
-from, in a checkout of its own because the other reviewers are reading the
-job's worktree. When the review round ends, `job advance` posts them on the PR
+from, in a checkout `job advance` makes next to the job's worktree, because
+the other reviewers are reading that one. When the review round ends, `job advance` posts them on the PR
 in a table. GitHub has no API to attach an image to a comment, so the PNGs go
 into a commit on the branch `factory/shots`, which holds nothing else, and the
 comment links to that commit: a later round adds a commit and the earlier

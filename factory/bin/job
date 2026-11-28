@@ -463,6 +463,17 @@ def check_reviews_done(job, which=None):
     require(not bad, f"first line isn't a verdict in review-{bad[0]}.md" if bad else "")
 
 
+def before_tree(job, make):
+    """The commit the branch started from, checked out next to the job's worktree
+    for the UI reviewer's before screenshots. The job's own worktree won't do:
+    the other reviewers are reading it."""
+    path = job["worktree"] + "-before"
+    run(["git", "worktree", "remove", "--force", path], check=False)
+    if make:
+        base = git(job, "merge-base", f"origin/{BASE}", "HEAD").stdout.strip()
+        run(["git", "worktree", "add", "--detach", path, base])
+
+
 def post_shots(job, rd):
     """Show a round's before/after screenshots and recordings on the PR. GitHub
     has no API to attach a file to a comment, so they go into a commit on a
@@ -578,6 +589,7 @@ def advance(job, stage):
             prs = gh_json("pr", "list", "--head", job["branch"], "--state", "open", "--json", "number,url")
             require(len(prs) == 1, f"expected one open PR from {job['branch']}, found {len(prs)}")
             job["pr"], job["pr_url"] = prs[0]["number"], prs[0]["url"]
+        before_tree(job, "ui" in reviewers(job))
 
     elif old == "build":  # → needs-human
         status = first_line(d / "build.md")
@@ -636,8 +648,7 @@ def advance(job, stage):
         label("issue", job["issue"], remove=LABELS["needs_human"])
 
     if old == "review":
-        # The UI reviewer's checkout of the base, when it died before removing it.
-        run(["git", "worktree", "remove", "--force", job["worktree"] + "-before"], check=False)
+        before_tree(job, False)
         try:
             post_shots(job, reviewed)
         except Refused as e:  # a preview, never a reason to hold the job
@@ -658,6 +669,7 @@ def advance(job, stage):
         if Path(job["worktree"]).exists():
             run(["git", "worktree", "remove", "--force", job["worktree"]])
             run(["git", "branch", "-D", job["branch"]], check=False)
+        before_tree(job, False)  # a job that ended at the gate never left review
 
     job["stage"] = stage
     job["ended"] = now() if stage in TERMINAL | WAITING else None

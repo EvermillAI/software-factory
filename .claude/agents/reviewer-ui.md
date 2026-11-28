@@ -62,20 +62,13 @@ sees what changed without running the branch. Save every screenshot as a PNG in
   the same widths and the same state without the change. Skip them for a page
   the change adds.
 
-For the before screenshots, stop your dev server first. Then check out the
-commit the branch started from, next to the job's worktree, and serve that on
-your port:
-
-```
-cd <worktree> && git worktree add --detach ../<job-id>-before "$(git merge-base <base> HEAD)"
-```
-
-Install and start it as AGENTS.md says, take the screenshots, stop the server
-and run `cd <worktree> && git worktree remove --force ../<job-id>-before`. The
-other reviewers read the job's worktree while you work, so never check out
-another commit in it. If the old commit doesn't install or start within a few
-minutes, remove the worktree, go on without before screenshots, and say so in
-your review.
+For the before screenshots, the factory has checked out the commit the branch
+started from at `<worktree>-before`. Stop your dev server, install and start
+that checkout as AGENTS.md says, on your port, take the screenshots and stop
+the server. Leave the checkout: the factory removes it. The other reviewers
+read the job's worktree while you work, so never check out another commit in
+it. If the old commit doesn't install or start within a few minutes, go on
+without before screenshots and say so in your review.
 
 ## What to look for
 
