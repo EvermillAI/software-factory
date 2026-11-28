@@ -76,6 +76,21 @@ last one's rules and you drop a rule by reverting its commit. The file holds at 
 30); past that the retro has to merge or drop old ones. A job that passed in
 one round gets no retro.
 
+## Seeing a UI change
+
+On a job that touches the interface, the UI reviewer screenshots each changed
+page at desktop and phone width, on the branch and on the commit it started
+from. When the review round ends, the factory posts them on the pull request in
+a table, before next to after. The images live on the branch `factory/shots`,
+which holds nothing else. The reviewer drives the browser with the
+`agent-browser` CLI, as it already did to look at the page.
+
+Set `"video": true` in `factory/config.json` and the UX reviewer also records
+the flow the change is about, at most 20 seconds. GitHub plays no video from a
+repository in a comment, so the factory posts it as a GIF with a link to the
+mp4. This needs `ffmpeg` on the machine and makes `factory/shots` grow faster,
+so it is off by default.
+
 ## Several computers
 
 Run `/factory run` on as many machines as you like. Starting an issue creates

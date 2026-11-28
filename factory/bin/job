@@ -62,6 +62,8 @@ TERMINAL = {"merged", "rejected"}
 WAITING = {"needs-info", "needs-human"}
 CONCURRENCY = CONFIG["concurrency"]
 LESSONS = "factory/LESSONS.md"
+# Not a claim: `claimed` reads only factory/<number>.
+SHOTS = "factory/shots"
 
 
 class Refused(Exception):
@@ -77,8 +79,8 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def run(cmd, cwd=REPO, check=True):
-    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+def run(cmd, cwd=REPO, check=True, input=None):
+    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, input=input)
     if check and res.returncode != 0:
         raise Refused(f"`{' '.join(cmd)}` failed: {(res.stderr or res.stdout).strip()}")
     return res
@@ -461,6 +463,44 @@ def check_reviews_done(job, which=None):
     require(not bad, f"first line isn't a verdict in review-{bad[0]}.md" if bad else "")
 
 
+def post_shots(job, rd):
+    """Show a round's before/after screenshots and recordings on the PR. GitHub
+    has no API to attach a file to a comment, so they go into a commit on a
+    branch that holds nothing else, and the comment links to that commit. It has
+    to be a branch: GitHub doesn't serve a commit that only another kind of ref reaches."""
+    shots = rd / "shots"
+    for video in shots.glob("*.after.mp4"):
+        gif = video.with_suffix(".gif")
+        try:  # a comment shows no video from a repository, but it plays a GIF
+            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), "-vf", "fps=8,scale=600:-1", str(gif)])
+        except (Refused, OSError):
+            gif.unlink(missing_ok=True)  # no ffmpeg: the comment links to the video
+    names = sorted(p.name for p in shots.glob("*")
+                   if re.fullmatch(r"[\w-]+\.((before|after)\.png|after\.(mp4|gif))", p.name))
+    if not names or not job.get("pr_url"):
+        return
+    blob = lambda name: run(["git", "hash-object", "-w", str(shots / name)]).stdout.strip()
+    tree = run(["git", "mktree"], input="".join(f"100644 blob {blob(n)}\t{n}\n" for n in names)).stdout.strip()
+    for attempt in range(3):  # another machine can push its screenshots between our read and our push
+        tip = run(["git", "ls-remote", "origin", f"refs/heads/{SHOTS}"]).stdout.split()[:1]
+        if tip:
+            run(["git", "fetch", "-q", "origin", SHOTS])
+        commit = run(["git", "commit-tree", tree, *(["-p", tip[0]] if tip else []),
+                      "-m", f"Screenshots of #{job['issue']}, {rd.name}"]).stdout.strip()
+        last = attempt == 2
+        if run(["git", "push", "-q", "origin", f"{commit}:refs/heads/{SHOTS}"], check=last).returncode == 0:
+            break
+    url = f"{job['pr_url'].rsplit('/pull/', 1)[0]}/blob/{commit}"
+    img = lambda name, width, missing="": f'<img src="{url}/{name}?raw=true" width="{width}">' if name in names else missing
+    stems = lambda ext: sorted({n.rsplit(".", 2)[0] for n in names if n.endswith(ext)})
+    rows = "".join(f"| {page} | {img(f'{page}.before.png', 400, 'new')} | {img(f'{page}.after.png', 400, 'gone')} |\n"
+                   for page in stems(".png"))
+    body = f"| Page | Before ({BASE}) | After |\n|---|---|---|\n{rows}" if rows else ""
+    for flow in stems(".mp4"):
+        body += f"\n{flow}: [video]({url}/{flow}.after.mp4?raw=true)\n\n{img(f'{flow}.after.gif', 600)}\n"
+    comment("pr", job["pr"], f"### Factory: screenshots ({rd.name.replace('-', ' ')})\n\n{body}")
+
+
 def next_round(job):
     job["round"] += 1
     round_dir(job).mkdir(exist_ok=True)
@@ -473,6 +513,7 @@ def advance(job, stage):
     require(stage in TRANSITIONS.get(old, set()) or (stage == "merged" and old not in TERMINAL),
             f"{job['id']}: {old} → {stage} is not a legal transition")
     d = job_dir(job["id"])
+    reviewed = round_dir(job)
     decision = header(d / "intake.md").get("DECISION") if (d / "intake.md").exists() else None
     intake_body = lambda: "\n".join((d / "intake.md").read_text().split("\n\n", 1)[1:]).strip()
 
@@ -593,6 +634,14 @@ def advance(job, stage):
         job["round_limit"] = job["round"] + CONFIG["max_rounds"]
         next_round(job)
         label("issue", job["issue"], remove=LABELS["needs_human"])
+
+    if old == "review":
+        # The UI reviewer's checkout of the base, when it died before removing it.
+        run(["git", "worktree", "remove", "--force", job["worktree"] + "-before"], check=False)
+        try:
+            post_shots(job, reviewed)
+        except Refused as e:  # a preview, never a reason to hold the job
+            print(f"job: screenshots not posted: {e}", file=sys.stderr)
 
     if stage == "needs-human":
         body = f"### Factory: needs a human\n\n{(d / 'decision.md').read_text().split(chr(10), 1)[1].strip()}"

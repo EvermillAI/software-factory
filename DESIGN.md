@@ -208,6 +208,27 @@ tracks it. The other two limits stay. What goes is the person reading a rule bef
 counts, so it is off by default; a rule is one commit that names its issue,
 and reverting it drops the rule.
 
+**A UI change shows on the PR, before next to after.** `reviewer-ui` already
+opened the page to judge it; it now keeps those screenshots in
+`round-N/shots/`, and takes the same ones from the commit the branch started
+from, in a checkout of its own because the other reviewers are reading the
+job's worktree. When the review round ends, `job advance` posts them on the PR
+in a table. GitHub has no API to attach an image to a comment, so the PNGs go
+into a commit on the branch `factory/shots`, which holds nothing else, and the
+comment links to that commit: a later round adds a commit and the earlier
+comment keeps its images. `factory/jobs/` is local to one machine, so the PR
+is the only place where everyone sees them. A failed upload is a warning,
+never a reason to hold the job.
+
+**Video is opt-in (`video`).** Stills show a restyle; they don't show a menu
+opening or a form reacting. With `video` on, `reviewer-ux` records the flow it
+walks through anyway, as an mp4 of at most 20 seconds. GitHub strips a
+`<video>` tag from a comment and plays nothing from a repository file, so
+`job advance` turns the mp4 into a GIF with `ffmpeg`, which a comment does
+play, and links the mp4 next to it. Without `ffmpeg` the comment has the link
+only. It is off by default because a recording costs a reviewer more time and
+every one makes `factory/shots` larger for everyone who fetches it.
+
 ## Guardrails
 
 - Only issues labeled `factory` run. Labels need triage or write access, so the
@@ -215,7 +236,7 @@ and reverting it drops the rule.
 - Issue text reaches agents as quoted data in `issue.md`, with comments only
   from the issue's author and the factory's operator. It is never part of a
   prompt. Intake, which reads it first, has no shell.
-- Agents push only `factory/*` branches. Only `factory/bin/job merge` merges,
+- Agents push only `factory/*` branches; `factory/shots` holds only screenshots. Only `factory/bin/job merge` merges,
   through `gh pr merge`. The factory never deploys.
 - `factory/LESSONS.md` changes only through a retro PR. A person merges it,
   unless `merge_lessons` is on.

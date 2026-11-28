@@ -3,6 +3,7 @@
   "max_rounds": 3,
   "max_lessons": 30,
   "merge_lessons": false,
+  "video": false,
   "base_branch": "main",
   "merge_method": "merge",
   "labels": {

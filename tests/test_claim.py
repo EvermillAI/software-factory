@@ -45,8 +45,11 @@ class TwoClones(unittest.TestCase):
     def log(self):
         return (self.tmp / "log").read_text()
 
+    def origin(self, *args):
+        return sh("git", "--git-dir", str(self.tmp / "origin.git"), *args)
+
     def remote_heads(self):
-        return sh("git", "--git-dir", str(self.tmp / "origin.git"), "for-each-ref", "--format=%(refname)")
+        return self.origin("for-each-ref", "--format=%(refname)")
 
 
 class ClaimTest(TwoClones):
