@@ -140,6 +140,13 @@ open http://localhost:8000/dashboard.html.
 Each job works in its own git worktree, a full checkout of the repo at
 `.worktrees/<job-id>` (gitignored). A tool run from the repo root that doesn't
 read `.gitignore` sees those copies too; exclude `.worktrees/` in its config.
+
+On a job that touches the interface, the UI reviewer screenshots the changed
+pages on the branch and on the commit it started from (checked out at
+`.worktrees/<job-id>-before` while the round runs), and the factory posts them
+on the PR. The images live on the branch `factory/shots`. With `"video": true`
+in `factory/config.json` the UX reviewer also records the flow. Never let
+either capture secrets or real people's data.
 ```
 
 **`.gitignore`.** Append these two lines:

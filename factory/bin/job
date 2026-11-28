@@ -79,8 +79,8 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def run(cmd, cwd=REPO, check=True, input=None):
-    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, input=input)
+def run(cmd, cwd=REPO, check=True, input=None, timeout=None):
+    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, input=input, timeout=timeout)
     if check and res.returncode != 0:
         raise Refused(f"`{' '.join(cmd)}` failed: {(res.stderr or res.stdout).strip()}")
     return res
@@ -470,8 +470,11 @@ def before_tree(job, make):
     path = job["worktree"] + "-before"
     run(["git", "worktree", "remove", "--force", path], check=False)
     if make:
-        base = git(job, "merge-base", f"origin/{BASE}", "HEAD").stdout.strip()
-        run(["git", "worktree", "add", "--detach", path, base])
+        try:
+            base = git(job, "merge-base", f"origin/{BASE}", "HEAD").stdout.strip()
+            run(["git", "worktree", "add", "--detach", path, base])
+        except Refused as e:  # a preview, never a reason to hold the job
+            print(f"job: no checkout for the before screenshots: {e}", file=sys.stderr)
 
 
 def post_shots(job, rd):
@@ -483,9 +486,10 @@ def post_shots(job, rd):
     for video in shots.glob("*.after.mp4"):
         gif = video.with_suffix(".gif")
         try:  # a comment shows no video from a repository, but it plays a GIF
-            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), "-vf", "fps=8,scale=600:-1", str(gif)])
-        except (Refused, OSError):
-            gif.unlink(missing_ok=True)  # no ffmpeg: the comment links to the video
+            run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", str(video),
+                 "-vf", "fps=8,scale=600:-1", str(gif)], timeout=120)
+        except (Refused, OSError, subprocess.TimeoutExpired):
+            gif.unlink(missing_ok=True)  # no ffmpeg, or it hangs: the comment links to the video
     names = sorted(p.name for p in shots.glob("*")
                    if re.fullmatch(r"[\w-]+\.((before|after)\.png|after\.(mp4|gif))", p.name))
     if not names or not job.get("pr_url"):
@@ -648,7 +652,6 @@ def advance(job, stage):
         label("issue", job["issue"], remove=LABELS["needs_human"])
 
     if old == "review":
-        before_tree(job, False)
         try:
             post_shots(job, reviewed)
         except Refused as e:  # a preview, never a reason to hold the job
@@ -669,7 +672,9 @@ def advance(job, stage):
         if Path(job["worktree"]).exists():
             run(["git", "worktree", "remove", "--force", job["worktree"]])
             run(["git", "branch", "-D", job["branch"]], check=False)
-        before_tree(job, False)  # a job that ended at the gate never left review
+
+    if old in {"gate", "review"} and stage != "review":
+        before_tree(job, False)  # only the reviewers of this round use it
 
     job["stage"] = stage
     job["ended"] = now() if stage in TERMINAL | WAITING else None

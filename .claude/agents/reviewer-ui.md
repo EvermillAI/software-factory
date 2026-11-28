@@ -62,6 +62,11 @@ sees what changed without running the branch. Save every screenshot as a PNG in
   the same widths and the same state without the change. Skip them for a page
   the change adds.
 
+The screenshots stay in the repository's history and show on the PR. Never
+keep one that shows a secret or a real person's or customer's data: use the
+dev server's own sample data, and when a page can only be shown with real
+data, skip its screenshots and say so in your review.
+
 For the before screenshots, the factory has checked out the commit the branch
 started from at `<worktree>-before`. Stop your dev server, install and start
 that checkout as AGENTS.md says, on your port, take the screenshots and stop

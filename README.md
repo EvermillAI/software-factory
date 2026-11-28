@@ -234,6 +234,10 @@ you're billed.
 - Only issues labeled `factory` run, and only people with triage or write
   access can add labels. Issue text reaches the agents as quoted data, never
   as their instructions.
+- Screenshots and recordings of a UI change stay in the history of the branch
+  `factory/shots` and show on the PR. The reviewers are told never to capture
+  secrets or real people's data, but nothing checks it: keep real data out of
+  the dev server they open.
 - The factory pushes only `factory/*` and `retro/*` branches, merges only
   through `gh pr merge`, and never deploys. It merges a lessons PR only when
   you turned `merge_lessons` on.

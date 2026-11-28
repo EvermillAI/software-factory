@@ -236,7 +236,10 @@ every one makes `factory/shots` larger for everyone who fetches it.
 - Issue text reaches agents as quoted data in `issue.md`, with comments only
   from the issue's author and the factory's operator. It is never part of a
   prompt. Intake, which reads it first, has no shell.
-- Agents push only `factory/*` branches; `factory/shots` holds only screenshots. Only `factory/bin/job merge` merges,
+- Agents push only `factory/*` branches; `factory/shots` holds only screenshots.
+  A screenshot or recording stays in that branch's history, so the reviewers
+  are told to capture sample data only. Nothing checks that: a project whose
+  dev server shows real data should not route `ui` reviewers to it. Only `factory/bin/job merge` merges,
   through `gh pr merge`. The factory never deploys.
 - `factory/LESSONS.md` changes only through a retro PR. A person merges it,
   unless `merge_lessons` is on.

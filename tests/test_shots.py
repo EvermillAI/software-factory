@@ -97,6 +97,28 @@ class ShotsTest(JobWithPR):
         self.approve()
         self.assertFalse(before.exists())
 
+    def test_a_checkout_that_cannot_be_made_does_not_hold_up_the_job(self):
+        stale = self.a / ".worktrees" / "007-add-dark-mode-before"
+        stale.mkdir()
+        (stale / "left-behind").write_text("not a worktree\n")
+        self.state(stage="build", agents={"reviewers": {"ui": "haiku"}})
+        (self.dir / "build.md").write_text("STATUS: READY\n")
+        sh("git", "push", "-q", "origin", "factory/7", cwd=self.tree)
+        (self.tmp / "prs.json").write_text('[{"number": 3, "url": "https://github.com/acme/app/pull/3"}]')
+        res = self.job(self.a, "advance", "7", "gate")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("before screenshots", res.stderr)
+
+    def test_a_job_that_waits_for_a_person_keeps_no_checkout(self):
+        before = self.a / ".worktrees" / "007-add-dark-mode-before"
+        self.to_gate(ui="haiku")
+        self.assertTrue(before.exists())
+        (self.dir / "round-1/checks.md").write_text(f"GATE: FAIL\nCOMMIT: {self.head()}\n")
+        self.state(round_limit=1)
+        res = self.job(self.a, "advance", "7", "needs-human")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertFalse(before.exists())
+
     def test_a_job_without_a_ui_reviewer_gets_no_such_checkout(self):
         self.to_gate(code="sonnet")
         self.assertFalse((self.a / ".worktrees" / "007-add-dark-mode-before").exists())

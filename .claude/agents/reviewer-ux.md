@@ -67,6 +67,10 @@ on the end state. Keep it under 20 seconds, then run
 the flow the change is about. Recording needs `ffmpeg`; when it fails, go on
 without it and say so in your review.
 
+The recording stays in the repository's history and shows on the PR. Never
+record a secret or a real person's or customer's data: when the flow can only
+be shown with real data, don't record it and say so in your review.
+
 ## What to look for
 
 - The flow does what the spec promises, with no dead ends.
