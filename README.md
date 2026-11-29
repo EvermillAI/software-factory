@@ -94,9 +94,12 @@ so it is off by default.
 ## Issues from Sentry
 
 `/factory collect` reads your project's unresolved Sentry issues of the last 14
-days in production and lists them, the one most people hit first. On your yes
-it files each as a GitHub issue labeled `factory:sentry`, with the Sentry link,
-where it happened and how often. It does not add the `factory` label, so nothing is built until you add
+days in production and lists them, the one most people hit first. A verifier
+agent then checks each one against the code: is it real, is it still happening,
+did a commit already fix it, is it the same cause as another one. On your yes
+the factory files what the verifier let through as GitHub issues labeled
+`factory:sentry`, with the Sentry link, the stack frames in your own code, how
+often it happened and what the verifier found. It does not add the `factory` label, so nothing is built until you add
 it to the ones worth fixing. Intake then judges each like any other issue.
 
 Set `org` and `project` under `collect.sentry` in `factory/config.json`, `url`
@@ -194,6 +197,7 @@ its author, tell the factory to reject it.
     reviewer-ui.md            haiku    only when intake flags `ui`
     approver.md               opus     APPROVE or ESCALATE
     retro.md                  sonnet   lessons from a job that needed more than one round
+    verifier.md               sonnet   checks an error from Sentry before it becomes an issue
 factory/
   config.json                 concurrency, rounds, labels, routing, protected paths, prices
   checks.sh                   your repo's checks (the installer fills it in)
@@ -203,7 +207,7 @@ factory/
   bin/route                   risk + surfaces → the job's reviewers and models
   bin/agent                   runs one agent file with `codex exec`
   bin/update                  moves the factory to a newer release, keeps your changes
-  bin/collect                 files unresolved Sentry errors as issues, without the `factory` label
+  bin/collect                 lists unresolved Sentry errors and files the verified ones, without the `factory` label
   VERSION                     the release this project installed
   dashboard.html              the board
 INSTALL.md                    instructions for the installing agent
@@ -254,7 +258,7 @@ you're billed.
 - Only issues labeled `factory` run, and only people with triage or write
   access can add labels. Issue text reaches the agents as quoted data, never
   as their instructions.
-- An issue from `collect` carries the error's title and location from Sentry.
+- An issue from `collect` carries the error's title, location and stack frames from Sentry.
   Email addresses are replaced, but an error message can hold other customer
   data, so read the list before you say yes, above all on a public repository.
 - Screenshots and recordings of a UI change stay in the history of the branch

@@ -29,7 +29,7 @@
     "factory/LESSONS.md"
   ],
   "ports": { "base": 5100, "step": 10 },
-  "untrusted_input": ["intake", "retro"],
+  "untrusted_input": ["intake", "retro", "verifier"],
   "collect": {
     "sentry": { "url": "https://sentry.io", "org": "", "project": "", "environment": "production",
                 "days": 14, "min_events": 10, "min_users": 1, "max_new": 5 }

@@ -37,6 +37,7 @@ Copy these files to the same paths in the project, unchanged:
 .claude/agents/reviewer-ui.md
 .claude/agents/approver.md
 .claude/agents/retro.md
+.claude/agents/verifier.md
 factory/config.json
 factory/checks.sh
 factory/LESSONS.md
