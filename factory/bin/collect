@@ -52,7 +52,8 @@ def plain(text):
 
 def api(cfg, token, path, **params):
     url = f"{cfg['url'].rstrip('/')}/api/0/{path}" + ("?" + urllib.parse.urlencode(params) if params else "")
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}",
+                                               "User-Agent": "software-factory-collect"})
     try:
         with urllib.request.urlopen(req, timeout=30) as res:
             return json.load(res)

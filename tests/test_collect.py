@@ -32,10 +32,12 @@ class CollectTest(unittest.TestCase):
                        issue(3, "Timeout once", 2)]
         self.status = 200
         self.seen = []
+        self.agents = set()
         test = self
 
         class Sentry(BaseHTTPRequestHandler):
             def do_GET(self):
+                test.agents.add(self.headers.get("User-Agent"))
                 test.seen.append((self.path, self.headers.get("Authorization")))
                 self.send_response(test.status)
                 self.end_headers()
@@ -80,6 +82,8 @@ class CollectTest(unittest.TestCase):
         for param in ("query=is%3Aunresolved", "statsPeriod=14d", "project=77", "environment=production"):
             self.assertIn(param, path)  # counts are those of the window, in production only
         self.assertEqual({a for _, a in self.seen}, {"Bearer s3cret"})
+        # A proxy in front of Sentry may refuse urllib's own name; say who is calling.
+        self.assertEqual(self.agents, {"software-factory-collect"})
         self.assertNotIn("s3cret", res.stdout + res.stderr)
 
     def test_yes_files_each_new_error_without_the_queue_label(self):
