@@ -10,7 +10,8 @@
     "queue": "factory",
     "needs_info": "factory:needs-info",
     "needs_human": "factory:needs-human",
-    "in_progress": "factory:in-progress"
+    "in_progress": "factory:in-progress",
+    "sentry": "factory:sentry"
   },
   "routing": {
     "low":    { "code": "haiku" },
@@ -29,6 +30,10 @@
   ],
   "ports": { "base": 5100, "step": 10 },
   "untrusted_input": ["intake", "retro"],
+  "collect": {
+    "sentry": { "url": "https://sentry.io", "org": "", "project": "", "environment": "production",
+                "days": 14, "min_events": 10, "min_users": 1, "max_new": 5 }
+  },
   "runtime": { "reviewers": "host" },
   "runners": {
     "gemini": { "cmd": ["gemini", "-m", "{model}", "--approval-mode=yolo", "--skip-trust", "-p", "{prompt}"],

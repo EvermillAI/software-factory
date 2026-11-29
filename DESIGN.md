@@ -27,6 +27,7 @@ skim a job on the dashboard and read the detail only where it matters.
 | Spine | `factory/bin/job`, `gate`, `route` | Deterministic. `job` is the only writer of `job.json` and refuses illegal moves. |
 | Lessons | `factory/LESSONS.md`, `.claude/agents/retro.md` | Rules from earlier jobs, read by every later spec-writer, builder and reviewer. Changed only by a retro PR, merged by a person or, with `merge_lessons` on, by the factory. |
 | Update | `factory/bin/update`, `factory/VERSION` | Moves the installed files to a newer release with a three-way merge per file, so the project's tailoring stays. Never touches `checks.sh` or `LESSONS.md`, never commits. |
+| Collect | `factory/bin/collect` | Files unresolved Sentry errors as issues labeled `factory:sentry`, never `factory`: a person decides what enters the queue. Dry-run unless `--yes`. |
 | Checks | `factory/checks.sh` | The repo's test, lint, typecheck and build commands. The only repo-specific script. |
 | Exit | the PR | Every job ends as a PR that closes its issue. Merging it is the approval. |
 

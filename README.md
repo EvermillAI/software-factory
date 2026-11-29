@@ -91,6 +91,24 @@ repository in a comment, so the factory posts it as a GIF with a link to the
 mp4. This needs `ffmpeg` on the machine and makes `factory/shots` grow faster,
 so it is off by default.
 
+## Issues from Sentry
+
+`/factory collect` reads your project's unresolved Sentry issues of the last 14
+days in production and lists them, the one most people hit first. On your yes
+it files each as a GitHub issue labeled `factory:sentry`, with the Sentry link,
+where it happened and how often. It does not add the `factory` label, so nothing is built until you add
+it to the ones worth fixing. Intake then judges each like any other issue.
+
+Set `org` and `project` under `collect.sentry` in `factory/config.json`, `url`
+when you host Sentry yourself, and put a token with the scopes `event:read` and
+`project:read` in `SENTRY_AUTH_TOKEN`. `environment` is `production`; empty
+counts every environment. An error with an open issue is not filed again. One
+whose issue was closed is filed again only when Sentry saw it after the
+closing, and the new issue names the old one. An error you resolved in Sentry
+is not listed. One run files at most `max_new` issues (default 5) and skips
+errors seen fewer than `min_events` times (default 10) or by fewer than
+`min_users` people (default 1) in those 14 days.
+
 ## Several computers
 
 Run `/factory run` on as many machines as you like. Starting an issue creates
@@ -152,6 +170,7 @@ prints its answer can be added as one more entry.
 /factory run          drain the queue: every open `factory` issue, `concurrency` at a time; also resumes
 /factory run <n>      one issue now
 /factory release <n>  drop a stale claim another machine left on issue <n>
+/factory collect      list the errors Sentry reports, and file the new ones as issues on your yes
 /factory <anything>   talk to the factory: ask about jobs, give feedback, file a feature
 ```
 
@@ -184,6 +203,7 @@ factory/
   bin/route                   risk + surfaces → the job's reviewers and models
   bin/agent                   runs one agent file with `codex exec`
   bin/update                  moves the factory to a newer release, keeps your changes
+  bin/collect                 files unresolved Sentry errors as issues, without the `factory` label
   VERSION                     the release this project installed
   dashboard.html              the board
 INSTALL.md                    instructions for the installing agent
@@ -234,6 +254,9 @@ you're billed.
 - Only issues labeled `factory` run, and only people with triage or write
   access can add labels. Issue text reaches the agents as quoted data, never
   as their instructions.
+- An issue from `collect` carries the error's title and location from Sentry.
+  Email addresses are replaced, but an error message can hold other customer
+  data, so read the list before you say yes, above all on a public repository.
 - Screenshots and recordings of a UI change stay in the history of the branch
   `factory/shots` and show on the PR. The reviewers are told never to capture
   secrets or real people's data, but nothing checks it: keep real data out of

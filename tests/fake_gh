@@ -17,6 +17,12 @@ elif a[:2] == ["issue", "view"]:
         "number": int(a[2]), "title": "Add dark mode", "body": "b", "author": {"login": "me"},
         "labels": [{"name": "factory"}], "state": "OPEN", "url": "u", "comments": [],
     }))
+elif a[:2] == ["issue", "list"] and "factory:sentry" in a:
+    # $FAKE_GH/collected.json: the issues an earlier `collect` filed.
+    done = f"{S}/collected.json"
+    print(open(done).read() if os.path.exists(done) else "[]")
+elif a[:2] == ["issue", "create"]:
+    print("https://example.test/issues/12")
 elif a[:2] == ["issue", "list"]:
     print(json.dumps([{"number": 7, "title": "Add dark mode"}]))
 elif a[0] == "api" and a[1].endswith("/git/refs"):

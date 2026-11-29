@@ -45,6 +45,7 @@ factory/bin/gate
 factory/bin/route
 factory/bin/agent
 factory/bin/update
+factory/bin/collect
 factory/dashboard.html
 ```
 
@@ -54,7 +55,7 @@ SRC=https://raw.githubusercontent.com/EvermillAI/software-factory/$TAG
 for f in <the paths above>; do
   mkdir -p "$(dirname "$f")" && curl -fsSL "$SRC/$f" -o "$f"
 done
-chmod +x factory/checks.sh factory/bin/job factory/bin/gate factory/bin/route factory/bin/agent factory/bin/update
+chmod +x factory/checks.sh factory/bin/job factory/bin/gate factory/bin/route factory/bin/agent factory/bin/update factory/bin/collect
 echo "$TAG" > factory/VERSION
 ```
 
@@ -170,6 +171,7 @@ gh label create factory --color 5319E7 --description "Build this with the softwa
 gh label create factory:needs-info --color FBCA04 --description "The factory asked the author a question"
 gh label create factory:needs-human --color D93F0B --description "The factory needs a human decision on the PR"
 gh label create factory:in-progress --color 0E8A16 --description "A machine is building this with the software factory"
+gh label create factory:sentry --color 362D59 --description "Found by factory/bin/collect in Sentry"
 ```
 
 ## 3. Verify
